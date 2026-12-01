@@ -51,7 +51,7 @@ import { isTelemetryStale, staleAfterMs } from '../../lib/mammotion/staleness.js
 import { mqttReconnectDelayMs } from '../../lib/mammotion/mqtt/reconnectBackoff.js';
 import { judgeStartOutcome, type StatusEvent } from '../../lib/mammotion/protocol/StartOutcome.js';
 import {
-  DeviceType, resolveDeviceType, capabilitiesForModel, MODEL_STRING,
+  DeviceType, resolveDeviceType, capabilitiesForModel, MODEL_STRING, supportsBladeHeightControl,
 } from '../../lib/mammotion/deviceType.js';
 import LubaDriver from './driver.js';
 
@@ -270,9 +270,11 @@ export default class LubaDevice extends Homey.Device {
       await (value ? this.actionPlanAndStartMowing({}) : this.actionDock());
     });
 
-    this.registerCapabilityListener('mow_blade_height', async (value: number) => {
-      await this.sendBladeHeight(value);
-    });
+    if (this.hasCapability('mow_blade_height')) {
+      this.registerCapabilityListener('mow_blade_height', async (value: number) => {
+        await this.sendBladeHeight(value);
+      });
+    }
 
     this.registerCapabilityListener('mow_cutter_mode', async (value: string) => {
       await this.actionSetBladeSpeed(value as 'economic' | 'standard' | 'performance');
@@ -1866,6 +1868,10 @@ export default class LubaDevice extends Homey.Device {
 
   /** Sends a set-blade-height command. */
   private async sendBladeHeight(heightMm: number): Promise<void> {
+    // Older Flows can still pass a height to Start mowing for a manual-height model.
+    const { deviceName, productKey } = this.getContext();
+    if (!supportsBladeHeightControl(resolveDeviceType(deviceName, productKey))) return;
+
     const session = await this.getSession();
     const bytes = Buffer.from(buildSetBladeHeightCommand(heightMm, session.userAccount, this.seq), 'base64');
     await this.sendRaw(bytes, 'set_blade_height');

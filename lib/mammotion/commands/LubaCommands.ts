@@ -8,6 +8,7 @@ import {
   RptInfoType,
 } from '../protocol/Codec.js';
 import { LEGACY_LUBA1_PRODUCT_KEYS, NON_MOWER_PRODUCT_KEYS } from '../constants.js';
+import { resolveDeviceType, supportsBladeHeightControl } from '../deviceType.js';
 
 // lamp_manual_ctrl_sta enum values (luba_mul.proto)
 const LAMP_MANUAL_CTRL = { manual_power_off: 0, manual_power_on: 1 } as const;
@@ -519,6 +520,9 @@ const DEFAULT_CHANNEL_WIDTH = 25;
  *  pass it rather than landing here (see LubaDevice.storedBladeHeight). */
 const DEFAULT_BLADE_HEIGHT_MM = 25;
 
+/** PyMammotion's route value for Yuka models with manual cutting height. */
+const MANUAL_BLADE_HEIGHT = -10;
+
 /**
  * Build a "generate route" / plan-route command (MctlNav.bidire_reqconver_path,
  * NavReqCoverPath, sub_cmd=0 — "generate"). This is the step the reference app always runs
@@ -548,6 +552,10 @@ export function buildGenerateRouteCommand(
   productKey?: string,
 ): string {
   const receiver = isLubaProDevice(deviceName, productKey) ? MsgDevice.DEV_NAVIGATION : MsgDevice.DEV_MAINCTL;
+  const deviceType = resolveDeviceType(deviceName, productKey);
+  const knifeHeight = supportsBladeHeightControl(deviceType)
+    ? Math.trunc(options.bladeHeight ?? DEFAULT_BLADE_HEIGHT_MM)
+    : MANUAL_BLADE_HEIGHT;
   return encodeLubaMsgBase64({
     ...envelope(MsgCmdType.NAV, receiver, userAccount, seq),
     nav: {
@@ -557,7 +565,7 @@ export function buildGenerateRouteCommand(
         zoneHashs: areas,
         jobMode: 4,
         edgeMode: 1,
-        knifeHeight: Math.trunc(options.bladeHeight ?? DEFAULT_BLADE_HEIGHT_MM),
+        knifeHeight,
         channelWidth: Math.trunc(options.channelWidth ?? DEFAULT_CHANNEL_WIDTH),
         UltraWave: 2,
         channelMode: 0,
