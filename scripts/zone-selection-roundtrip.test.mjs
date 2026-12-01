@@ -134,3 +134,13 @@ test('generate-route falls back to 25 mm blade height only when nothing else is 
   const req = decodeLubaMsg(Buffer.from(b64, 'base64'));
   assert.equal(req.nav.bidireReqconverPath.knifeHeight, 25);
 });
+
+test('generate-route uses the manual height value for Yuka Mini and Mini 2', () => {
+  for (const name of ['Yuka-MNTEST', 'Yuka-YMTEST']) {
+    for (const options of [{}, { bladeHeight: 40 }]) {
+      const b64 = buildGenerateRouteCommand(['42'], options, '12345', name, { value: 0 });
+      const route = decodeLubaMsg(Buffer.from(b64, 'base64')).nav.bidireReqconverPath;
+      assert.equal(route.knifeHeight, -10);
+    }
+  }
+});

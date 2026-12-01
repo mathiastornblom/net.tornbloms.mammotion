@@ -91,3 +91,11 @@ test('capabilitiesForModel strips mow_headlamp for an RTK base station (not a mo
   const withoutHeadlamp = ['onoff', 'mow_side_led', 'measure_battery_cycles', 'mow_rain_protection'];
   assert.deepEqual(capabilitiesForModel(base, DeviceType.RTK), withoutHeadlamp);
 });
+
+test('capabilitiesForModel hides blade height for Yuka Mini and Mini 2', () => {
+  const base = ['onoff', 'mow_blade_height', 'mow_rain_protection'];
+  for (const name of ['Yuka-MNTEST', 'Yuka-YMTEST']) {
+    assert.deepEqual(capabilitiesForModel(base, resolveDeviceType(name)), ['onoff', 'mow_rain_protection']);
+  }
+  assert.deepEqual(capabilitiesForModel(base, DeviceType.LUBA_2), base);
+});

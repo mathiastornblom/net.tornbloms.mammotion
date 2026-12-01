@@ -217,6 +217,11 @@ export function supportsBatteryCycleCount(deviceType: DeviceType): boolean {
   ].includes(deviceType);
 }
 
+/** Yuka Mini and Yuka Mini 2 use a mechanical cutting-height dial. */
+export function supportsBladeHeightControl(deviceType: DeviceType): boolean {
+  return deviceType !== DeviceType.YUKA_MINI && deviceType !== DeviceType.YUKA_MINI2;
+}
+
 /** Filters a driver's full/base capability list down to the ones a specific model actually
  *  has. The single source of truth for per-model capability gating
  *  (docs/CAPABILITY_DIFFERENTIATION_PLAN.md) — used both at pairing time (LubaDriver's
@@ -229,12 +234,14 @@ export function supportsBatteryCycleCount(deviceType: DeviceType): boolean {
  *  - mow_headlamp: any Luba-family or Yuka-family mower (not RTK base stations or
  *    swimming-pool robots) — see hasHeadlamp().
  *  - measure_battery_cycles: not on removable-battery-pack models.
+ *  - mow_blade_height: not on Yuka Mini models with a mechanical dial.
  *  Every other capability in the base list is currently unconditional — no verified upstream
  *  evidence to gate mow_side_led or mow_rain_protection yet (see that doc's "Open questions"). */
 export function capabilitiesForModel(baseCapabilities: readonly string[], deviceType: DeviceType): string[] {
   return baseCapabilities.filter((capability) => {
     if (capability === 'mow_headlamp') return hasHeadlamp(deviceType);
     if (capability === 'measure_battery_cycles') return supportsBatteryCycleCount(deviceType);
+    if (capability === 'mow_blade_height') return supportsBladeHeightControl(deviceType);
     return true;
   });
 }
